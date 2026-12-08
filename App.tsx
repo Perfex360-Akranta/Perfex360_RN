@@ -16,6 +16,7 @@ import { setupAuthInterceptor } from './src/services/axios/authInterceptor';
 import { ThemeProvider } from './src/theme/ThemeContext';
 import { VoiceControlProvider } from './src/context/VoiceControlContext';
 import { FeatureToggleProvider } from './src/context/FeatureToggleContext';
+import AppVersionGate from './src/screens/AppVersion/AppVersionGate';
 //enableScreens(true);
 const Drawer = createDrawerNavigator();
 
@@ -57,6 +58,7 @@ function App() {
     <FieldAssistProvider>
     <VoiceGuideProvider>
       <VoiceControlProvider>
+        {/* <AppVersionGate> */}
     <NavigationContainer>
       <Drawer.Navigator
         initialRouteName="Main"
