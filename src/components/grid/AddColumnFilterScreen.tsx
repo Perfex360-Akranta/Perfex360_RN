@@ -1,5 +1,6 @@
 import AssistTextInput from '../forms/AssistTextInput';
-import React, { useEffect, useState } from 'react';
+import DatePicker from '../forms/DatePicker';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,14 +10,21 @@ import {
   ScrollView,
 } from 'react-native';
 
-import { Keyboard, InteractionManager } from 'react-native';
-
 import { Picker } from '@react-native-picker/picker';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import { useGrid } from '../../context/GridProvider';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { useAppTheme } from '../../theme/ThemeContext';
+import {
+  formatDateToDisplay,
+  getConditionsForColumnType,
+  isDateColumnType,
+  isNumberColumnType,
+  isValidFilterDate,
+  isWholeIntegerColumn,
+  normalizeNumericFilterValue,
+  parseFilterDate,
+} from '../../utils/columnFilterUtils';
 
 interface Column {
   key: string;
@@ -44,8 +52,6 @@ export default function AddColumnFilterScreen() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteProp<any>>();
 
-  const { filter, setFilter } = useGrid();
-
   const columns: Column[] = route.params?.columns || [];
   const editFilter: ColumnFilter | null = route.params?.filter || null;
   const onSave = route.params?.onSave;
@@ -57,74 +63,68 @@ export default function AddColumnFilterScreen() {
   const [condition, setCondition] = useState('');
 
   const [value, setValue] = useState('');
+  const [valueError, setValueError] = useState('');
 
   const [conditions, setConditions] = useState<string[]>([]);
 
+  const loadConditions = useCallback(
+    (type: string, preferredCondition?: string) => {
+      const list = getConditionsForColumnType(type);
+      setConditions(list);
+
+      if (preferredCondition) {
+        const trimmedPref = preferredCondition.trim().toLowerCase();
+        const legacyNumberMap: Record<string, string> = {
+          '>': 'greater than',
+          '<': 'less than',
+          '=': 'equals',
+        };
+        const normalizedPref =
+          isNumberColumnType(type) && legacyNumberMap[trimmedPref]
+            ? legacyNumberMap[trimmedPref]
+            : trimmedPref;
+
+        const matched = list.find(
+          item => item.toLowerCase() === normalizedPref,
+        );
+        if (matched) {
+          setCondition(matched);
+          return;
+        }
+      }
+
+      setCondition(list[0] ?? '');
+    },
+    [],
+  );
+
   useEffect(() => {
-
     if (editFilter) {
-
       setColumnKey(editFilter.columnKey);
       setColumnName(editFilter.columnName);
       setColumnType(editFilter.columnType);
-      setCondition(editFilter.condition);
-      setValue(editFilter.value);
+      const initialValue = isDateColumnType(editFilter.columnType)
+        ? formatDateToDisplay(editFilter.value) || editFilter.value
+        : editFilter.value;
+      setValue(initialValue);
+      setValueError('');
 
-      loadConditions(editFilter.columnType);
+      loadConditions(editFilter.columnType, editFilter.condition);
     }
-
-  }, []);
-
-  
-
-  const loadConditions = (type: string) => {
-
-    let list: string[] = [];
-
-    switch (type) {
-
-      case 'NUMBER':
-
-        list = [
-          '=',
-          '>',
-          '<',
-          '>=',
-          '<=',
-          '!='
-        ];
-
-        break;
-
-      case 'DATE':
-
-        list = [
-          '=',
-          'Before',
-          'After'
-        ];
-
-        break;
-
-      default:
-
-        list = [
-          'Contains',
-          'Equals',
-          'Starts With',
-          'Ends With'
-        ];
-    }
-
-    setConditions(list);
-
-    setCondition(list[0]);
-
-  };
+  }, [editFilter, loadConditions]);
 
   const onColumnChanged = (key: string) => {
-
     setColumnKey(key);
+
+    if (!key) {
+      setColumnName('');
+      setColumnType('');
+      setConditions([]);
+      setCondition('');
+      setValue('');
+      setValueError('');
+      return;
+    }
 
     const col = columns.find(x => x.key === key);
 
@@ -133,51 +133,81 @@ export default function AddColumnFilterScreen() {
     }
 
     setColumnName(col.label);
-
     setColumnType(col.type);
-
     loadConditions(col.type);
 
+    if (key !== columnKey) {
+      setValue('');
+      setValueError('');
+    }
+  };
+
+  const handleValueChange = (text: string) => {
+    setValue(text);
+    if (valueError) {
+      setValueError('');
+    }
   };
 
   const saveFilter = () => {
-
     if (!columnKey) {
-
       Alert.alert('Select Column');
-
       return;
     }
 
     if (!condition) {
-
       Alert.alert('Select Condition');
-
       return;
     }
 
     if (!value.trim()) {
-
-      Alert.alert('Enter Value');
-
+      Alert.alert(
+        isDateColumnType(columnType) ? 'Select Date' : 'Enter Value',
+      );
       return;
     }
 
-     const newFilter = {
-    id: editFilter?.id ?? Date.now(),
-    columnKey,
-    columnName,
-    columnType,
-    condition,
-    value,
-  };
+    if (isDateColumnType(columnType) && !isValidFilterDate(value)) {
+      setValueError('Please select a valid date');
+      Alert.alert('Invalid Date', 'Please select a valid date');
+      return;
+    }
 
+    let finalValue = value;
+    if (isDateColumnType(columnType)) {
+      finalValue = formatDateToDisplay(value) || value.trim();
+    } else if (isNumberColumnType(columnType)) {
+      const integerOnly = isWholeIntegerColumn({
+        columnKey,
+        columnName,
+        columnType,
+      });
+      const normalizedNum = normalizeNumericFilterValue(value, { integerOnly });
+      if (!normalizedNum) {
+        const message = integerOnly
+          ? 'Please enter a valid whole integer'
+          : 'Please enter a valid number';
+        setValueError(message);
+        Alert.alert('Invalid Number', message);
+        return;
+      }
+      finalValue = normalizedNum;
+    }
 
+    setValueError('');
 
-onSave?.(newFilter);
-//back
-navigation.goBack();
+    const newFilter = {
+      id: editFilter?.id ?? Date.now(),
+      columnKey,
+      columnName,
+      columnType,
+      condition,
+      value: finalValue,
+    };
 
+    onSave?.(newFilter);
+    //back
+    navigation.goBack();
   };
 
   return (
@@ -251,14 +281,44 @@ navigation.goBack();
         Value
       </Text>
 
-      <AssistTextInput
-        value={value}
-        onChangeText={setValue}
-        style={[styles.input,{borderColor: colors.border,color: colors.text,backgroundColor: colors.surface,}]}
-        placeholder="Enter Value"
-        placeholderTextColor={colors.textSecondary}
-        selectionColor={colors.primary}
-      />
+      {isDateColumnType(columnType) ? (
+        <DatePicker
+          value={parseFilterDate(value)}
+          allowSentinelDates={true}
+          onChange={date => {
+            setValue(formatDateToDisplay(date));
+            if (valueError) {
+              setValueError('');
+            }
+          }}
+        />
+      ) : (
+        <AssistTextInput
+          value={value}
+          onChangeText={handleValueChange}
+          {...(isNumberColumnType(columnType)
+            ? {
+                keyboardType: 'numeric' as const,
+                autoCorrect: false,
+                autoCapitalize: 'none' as const,
+              }
+            : {})}
+          style={[
+            styles.input,
+            {
+              borderColor: colors.border,
+              color: colors.text,
+              backgroundColor: colors.surface,
+            },
+            valueError ? styles.inputError : null,
+          ]}
+          placeholder="Enter Value"
+          placeholderTextColor={colors.textSecondary}
+          selectionColor={colors.primary}
+        />
+      )}
+
+      {valueError ? <Text style={styles.errorText}>{valueError}</Text> : null}
 
       <TouchableOpacity
         style={[styles.saveButton,{backgroundColor: colors.primary,}]}
@@ -339,6 +399,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
 
     height: 45,
+
+  },
+
+  errorText: {
+
+    color: '#DC2626',
+
+    fontSize: 12,
+
+    marginTop: 6,
+
+  },
+
+  inputError: {
+
+    borderColor: '#DC2626',
 
   },
 

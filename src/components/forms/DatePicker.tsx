@@ -1,5 +1,5 @@
 import AssistTextInput from './AssistTextInput';
-import React, {useState, useEffect} from 'react';
+import React, {useState, useEffect, useCallback} from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ interface Props {
   value?: Date | null;
   shared?:boolean;
   disable?:boolean;
+  allowSentinelDates?: boolean;
   onChange?: (date: Date) => void;
 }
 
@@ -23,6 +24,7 @@ const DatePicker = ({
   value ,
   shared = false ,
   disable = false,
+  allowSentinelDates = false,
   onChange,
 }: Props) => {
 
@@ -38,15 +40,20 @@ const DatePicker = ({
     return;
   }
 
-  const defaultDates = [
-    new Date(1801, 0, 1).getTime(), // 01-Jan-1801
-    new Date(2100, 11, 31).getTime(), // 31-Dec-2100
-  ];
+  if (!allowSentinelDates) {
+    const defaultDates = [
+      new Date(1801, 0, 1).getTime(), // 01-Jan-1801
+      new Date(2100, 11, 31).getTime(), // 31-Dec-2100
+    ];
 
-  setSelectedDate(
-    defaultDates.includes(value.getTime()) ? undefined : value
-  );
-    }, [value]);
+    if (defaultDates.includes(value.getTime())) {
+      setSelectedDate(undefined);
+      return;
+    }
+  }
+
+  setSelectedDate(value);
+    }, [value, allowSentinelDates]);
 
   const formatDate = (date: Date) => {
     const months = [
@@ -70,20 +77,28 @@ const DatePicker = ({
     )}-${months[date.getMonth()]}-${date.getFullYear()}`;
   };
 
-  const handleChange = (
-    event: any,
-    date?: Date,
-  ) => {
+  const handleDismiss = useCallback(() => {
     setShowPicker(false);
+  }, []);
 
-    if (date) {
-      setSelectedDate(date);
+  const handleChange = useCallback(
+    (event: any, date?: Date) => {
+      setShowPicker(false);
 
-      if (onChange) {
-        onChange(date);
+      if (event?.type === 'dismissed') {
+        return;
       }
-    }
-  };
+
+      if (date) {
+        setSelectedDate(date);
+
+        if (onChange) {
+          onChange(date);
+        }
+      }
+    },
+    [onChange],
+  );
 
   return (
     <View style={shared ? styles.sharedContainer : styles.container}>
@@ -124,6 +139,7 @@ const DatePicker = ({
           mode="date"
           display="default"
           onValueChange={handleChange}
+          onDismiss={handleDismiss}
           themeVariant={resolvedMode}
           accentColor={colors.primary}
           // onChange={handleChange}

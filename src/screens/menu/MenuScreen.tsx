@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ScrollView,
   ActivityIndicator,
@@ -9,11 +9,11 @@ import {
 } from 'react-native';
 
 import TreeItem from '../../components/forms/MenuTreeComponent';
-import {getMenuData} from '../../services/api/menuApi';
-import {useGrid} from '../../context/GridProvider';
+import { getMenuData } from '../../services/api/menuApi';
+import { useGrid } from '../../context/GridProvider';
 import MaterialIcons from '@react-native-vector-icons/material-icons/static';
 import { useAppTheme } from '../../theme/ThemeContext';
-
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface MenuItem {
   menuNumber: string;
@@ -23,13 +23,16 @@ interface MenuItem {
   expanded?: boolean;
   loading?: boolean;
   children?: MenuItem[];
+  reactPath?: string;
+  rnIcon?: string;
 }
 
 
-const MenuScreen = ({navigation}: any) => {
+const MenuScreen = ({ navigation }: any) => {
 
-  const {currentUser} = useGrid();
-   const {colors} = useAppTheme();
+  const { currentUser } = useGrid();
+  const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
 
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -41,11 +44,11 @@ const MenuScreen = ({navigation}: any) => {
       'MenuScreen currentUser:',
       currentUser
     );
-     if (!currentUser?.userId) {
-        console.log(
+    if (!currentUser?.userId) {
+      console.log(
         'User not logged in - menu API will not be called'
       );
-        return;
+      return;
     }
     loadRootMenus();
   }, [currentUser?.userId]);
@@ -55,13 +58,13 @@ const MenuScreen = ({navigation}: any) => {
    */
   const loadRootMenus = async () => {
     try {
-         const userId = currentUser?.userId;
+      const userId = currentUser?.userId;
 
-    if (!userId) {
-      return;
-    }
+      if (!userId) {
+        return;
+      }
       setLoading(true);
-console.log(
+      console.log(
         'Loading root menus for:',
         userId
       );
@@ -88,6 +91,8 @@ console.log(
    * Menu click
    */
   const handleMenuClick = async (item: MenuItem) => {
+
+    if (item.loading) return;
 
     console.log(
       'Menu clicked:',
@@ -218,22 +223,27 @@ console.log(
     console.log(
       'Navigate:',
       item.menuNumber,
-     // item.angularPath,
+      item.reactPath,
+
+      // item.angularPath,
     );
 
-    navigation.closeDrawer();
+    //navigation.closeDrawer();
 
     /**
      * Your existing RN screen navigation
      */
-    // if (item.screen) {
 
-    //   navigation.navigate('Main', {
-    //     screen: item.screen,
-    //   });
+    const screen = item.reactPath?.trim();
+    if (screen) {
 
-    //   return;
-    // }
+      navigation.closeDrawer();
+
+      navigation.navigate('Main', { screen });
+
+
+      return;
+    }
 
     /**
      * Angular navigation
@@ -274,16 +284,16 @@ console.log(
   // }
 
 
-if (loading) {
-  return (
-    <View style={[
+  if (loading) {
+    return (
+      <View style={[
         styles.loadingContainer,
-        {backgroundColor: colors.background},
+        { backgroundColor: colors.background },
       ]}>
-      <ActivityIndicator size="large" color={colors.primary} />
-    </View>
-  );
-}
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
   return (
     // <ScrollView>
     //   {menuItems.map(item => (
@@ -296,76 +306,76 @@ if (loading) {
     //   ))}
     // </ScrollView>
 
-     <View style={[styles.drawer, {backgroundColor: colors.background}]}>
-    <ScrollView
-      style={styles.scrollView}
-      contentContainerStyle={styles.menuContent}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Fixed Home menu */}
-      <TouchableOpacity
-        style={[
-          styles.fixedMenuRow,
-          {
-            backgroundColor: colors.surfaceSecondary,
-            borderBottomColor: colors.border,
-          },
-        ]}
-        activeOpacity={0.7}
-        onPress={() => {
-          navigation.closeDrawer();
-          navigation.navigate('Main',{
-            screen:'Home'
-          });
-        }}
+    <View style={[styles.drawer, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.menuContent}
+        showsVerticalScrollIndicator={false}
       >
-        <MaterialIcons
-          name="home"
-          size={21}
-          color={colors.primary}
-        />
-        <Text style={[styles.fixedMenuText, {color: colors.text}]}>Home</Text>
-      </TouchableOpacity>
+        {/* Fixed Home menu */}
+        <TouchableOpacity
+          style={[
+            styles.fixedMenuRow,
+            {
+              backgroundColor: colors.surfaceSecondary,
+              borderBottomColor: colors.border,
+            },
+          ]}
+          activeOpacity={0.7}
+          onPress={() => {
+            navigation.closeDrawer();
+            navigation.navigate('Main', {
+              screen: 'Home'
+            });
+          }}
+        >
+          <MaterialIcons
+            name="home"
+            size={21}
+            color={colors.primary}
+          />
+          <Text style={[styles.fixedMenuText, { color: colors.text }]}>Home</Text>
+        </TouchableOpacity>
 
-      {/* Fixed Dashboard menu */}
-      <TouchableOpacity
-        style={[
-          styles.fixedMenuRow,
-          {
-            backgroundColor: colors.surfaceSecondary,
-            borderBottomColor: colors.border,
-          },
-        ]}
-        activeOpacity={0.7}
-        onPress={() => {
-          navigation.closeDrawer();
-          navigation.navigate('Main' ,{
-            screen:'dashboard'
-          });
-        }}
-      >
-        <MaterialIcons
-          name="dashboard"
-          size={21}
-          color={colors.primary}
-        />
-        <Text style={[styles.fixedMenuText, {color: colors.text}]}>Dashboard</Text>
-      </TouchableOpacity>
+        {/* Fixed Dashboard menu */}
+        <TouchableOpacity
+          style={[
+            styles.fixedMenuRow,
+            {
+              backgroundColor: colors.surfaceSecondary,
+              borderBottomColor: colors.border,
+            },
+          ]}
+          activeOpacity={0.7}
+          onPress={() => {
+            navigation.closeDrawer();
+            navigation.navigate('Main', {
+              screen: 'dashboard'
+            });
+          }}
+        >
+          <MaterialIcons
+            name="dashboard"
+            size={21}
+            color={colors.primary}
+          />
+          <Text style={[styles.fixedMenuText, { color: colors.text }]}>Dashboard</Text>
+        </TouchableOpacity>
 
-      {/* Separator */}
-      <View style={[
+        {/* Separator */}
+        <View style={[
           styles.menuSeparator,
-          {backgroundColor: colors.border},
+          { backgroundColor: colors.border },
         ]} />
-      {menuItems.map(item => (
-        <TreeItem
-          key={item.menuNumber}
-          item={item}
-          onPress={handleMenuClick}
-        />
-      ))}
-    </ScrollView>
-  </View>
+        {menuItems.map(item => (
+          <TreeItem
+            key={item.menuNumber}
+            item={item}
+            onPress={handleMenuClick}
+          />
+        ))}
+      </ScrollView>
+    </View>
   );
 };
 
@@ -388,28 +398,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   fixedMenuRow: {
-  minHeight: 48,
-  flexDirection: 'row',
-  alignItems: 'center',
-  paddingHorizontal: 16,
-  gap: 12,
-  // backgroundColor: '#405466',
-  borderBottomWidth: StyleSheet.hairlineWidth,
-  // borderBottomColor: '#4B5E6D',
-},
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    gap: 12,
+    // backgroundColor: '#405466',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    // borderBottomColor: '#4B5E6D',
+  },
 
-fixedMenuText: {
-  // color: '#F4F7F9',
-  fontSize: 14,
-  fontWeight: '500',
-},
+  fixedMenuText: {
+    // color: '#F4F7F9',
+    fontSize: 14,
+    fontWeight: '500',
+  },
 
-menuSeparator: {
-  height: 2,
-  // backgroundColor: '#718392',
-  marginVertical: 8,
-  marginHorizontal: 12,
-},
+  menuSeparator: {
+    height: 2,
+    // backgroundColor: '#718392',
+    marginVertical: 8,
+    marginHorizontal: 12,
+  },
 });
 
 export default MenuScreen;
+
+
+//new_screen
+

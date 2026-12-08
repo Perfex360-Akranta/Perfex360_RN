@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {
   View,
@@ -19,6 +18,8 @@ interface MenuItem {
   expanded?: boolean;
   loading?: boolean;
   children?: MenuItem[];
+  reactPath?: string;
+  rnIcon?: string;
 }
 
 interface TreeItemProps {
@@ -90,7 +91,7 @@ const TreeItem = ({
   level = 0,
   onPress,
 }: TreeItemProps) => {
-  const {colors} = useAppTheme();
+  const { colors } = useAppTheme();
 
   const caption = item.menuCaption || item.menuName || '';
   const hasChildren = item.parent === true;
@@ -98,7 +99,7 @@ const TreeItem = ({
   const isRoot = level === 0;
 
   return (
-    <View style={[styles.container, {backgroundColor: colors.background}]}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <TouchableOpacity
         activeOpacity={0.8}
         onPress={() => onPress(item)}
@@ -117,30 +118,30 @@ const TreeItem = ({
       >
         {expanded && (
           <View style={[
-              styles.activeIndicator,
-              {backgroundColor: colors.primary},
-            ]} />
+            styles.activeIndicator,
+            { backgroundColor: colors.primary },
+          ]} />
         )}
 
         <View style={styles.iconBox}>
-          {isRoot ? (
+          {isRoot || item.rnIcon?.trim() ? (
             <MaterialIcons
-              name={getMenuIcon(caption) as any}
-              size={18}
+              name={(item.rnIcon?.trim() || getMenuIcon(caption)) as any}
+              size={isRoot ? 18 : 16}
               color={colors.primary}
             />
           ) : (
             <View style={[
-                styles.treeDot,
-                {backgroundColor: colors.primary},
-              ]} />
+              styles.treeDot,
+              { backgroundColor: colors.primary },
+            ]} />
           )}
         </View>
 
         <Text
           style={[
             styles.title,
-            {color: colors.text},
+            { color: colors.text },
             !isRoot && {
               fontSize: 11,
               color: colors.textSecondary,
@@ -176,7 +177,7 @@ const TreeItem = ({
           <View style={styles.childrenContainer}>
             <View style={[
               styles.treeLine,
-              {backgroundColor: colors.border},
+              { backgroundColor: colors.border },
             ]} />
 
             {item.children.map(child => (
@@ -228,11 +229,11 @@ const styles = StyleSheet.create({
   //   alignItems: 'center',
   //   justifyContent: 'center',
   // },
-   iconBox: {
-     width: 28,
-     alignItems: 'center',
-     justifyContent: 'center',
-     marginRight: 5,
+  iconBox: {
+    width: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 5,
   },
   treeDot: {
     width: 4,

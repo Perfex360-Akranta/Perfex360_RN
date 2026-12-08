@@ -22,6 +22,10 @@ import { Column } from '../../types/GridFilters';
 import { useGrid } from '../../context/GridProvider';
 import MaterialIcons from '@react-native-vector-icons/material-icons';
 import { useAppTheme } from '../../theme/ThemeContext';
+import {
+  buildGridFilterString,
+  resolveColumnType,
+} from '../../utils/columnFilterUtils';
 
 
 
@@ -194,42 +198,7 @@ const {colors} = useAppTheme();
   };
 
   const buildGridFilter = () => {
-
-    if (!filter.columnFilters?.length) {
-      return "";
-    }
-
-    return filter.columnFilters
-      .map(f => {
-
-        switch (f.condition) {
-
-          case "Contains":
-            return ` AND ${f.columnKey} LIKE '%${f.value}%'`;
-
-          case "Equals":
-            return ` AND ${f.columnKey}='${f.value}'`;
-
-          case "Starts With":
-            return ` AND ${f.columnKey} LIKE '${f.value}%'`;
-
-          case "Ends With":
-            return ` AND  ${f.columnKey} LIKE '%${f.value}'`;
-
-          case ">":
-            return ` AND  ${f.columnKey}>${f.value}`;
-
-          case "<":
-            return ` AND ${f.columnKey}<${f.value}`;
-
-          default:
-            return "";
-        }
-
-      })
-      .filter(Boolean)
-      .join(" ");
-
+    return buildGridFilterString(filter.columnFilters);
   };
 
   const buildConditionParam = (): string => {
@@ -306,6 +275,7 @@ const {colors} = useAppTheme();
       if (rows.length >= 2) {
         setMetaRow(rows[0]);
         setHeaderRow(rows[1]);
+        const newRows = rows.slice(3);
         const cols: Column[] = Object.keys(rows[0])
           .filter(key => {
             const meta = parseMeta(rows[0][key]);
@@ -316,19 +286,28 @@ const {colors} = useAppTheme();
           })
           .map(key => {
             const meta = parseMeta(rows[0][key]);
+            const colKey = meta.IND || key;
+            const colLabel = rows[1][key] || key;
+            const sampleValues = newRows.map(
+              (row: ApiRow) =>
+                row?.[key] ?? row?.[colKey] ?? row?.[key.toLowerCase()],
+            );
 
             return {
-              key: meta.IND,
-              label: rows[1][key] || key,
-              type: meta.DT || 'TEXT',
+              key: colKey,
+              label: colLabel,
+              type: resolveColumnType({
+                meta,
+                key: colKey,
+                label: colLabel,
+                sampleValues,
+              }),
             };
           });
 
         setColumns(cols);
 
         // setData(rows.slice(3));
-
-        const newRows = rows.slice(3);
 
       if (currentPage === 1) {
         setData(newRows);
