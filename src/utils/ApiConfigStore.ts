@@ -21,7 +21,7 @@ export const getApiConfig = async () => {
   const app = await AsyncStorage.getItem('API_APP');
 
   return {
-    ip: ip ?? '10.224.173.148',
+    ip: ip ?? '192.168.0.2',
     port: port ?? '9090',
     app: app?.trim() ?? '',
   };

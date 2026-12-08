@@ -1,6 +1,6 @@
 import { api ,authApi } from '../services/axios/axiosInstance';
 
-let apiIp = '10.224.173.148';
+let apiIp = '192.168.0.2';
 let apiPort = '9090';
 let apiApp = '';
 

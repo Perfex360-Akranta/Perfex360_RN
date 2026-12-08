@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef,useCallback } from 'react';
 import {
   View,
   Text,
@@ -34,6 +34,17 @@ import {
   setActiveBiometricUsername,
 } from '../../services/auth/biometricService';
 
+import {
+  checkAppVersion,
+  AppVersionResponse,
+} from '../../services/api/AppVersionApi';
+
+import {
+  showAppUpdateDialog,downloadAndInstall
+} from '../../components/AppVersion/AppUpdateDialog';
+
+import AppUpdateModal from '../../components/AppVersion/AppUpdateModal';
+
 const LoginScreen = ({ navigation }: any) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -47,6 +58,14 @@ const [showServerModal, setShowServerModal] = useState(false);
 const { colors } = useAppTheme();
 const { setCurrentUser, setCurrentRole} = useGrid();
 const { closeAssist } = useFieldAssist();
+
+
+const [versionChecking, setVersionChecking] = useState(true);
+const [versionChecked, setVersionChecked] = useState(false);
+const [versionAllowed, setVersionAllowed] = useState(false);
+
+const [versionData, setVersionData] = useState<AppVersionResponse | null>(null);
+const [showUpdateModal, setShowUpdateModal] = useState(false);
 
 useEffect(() => {
   closeAssist();
@@ -113,14 +132,33 @@ useEffect(() => {
   };
 
   const onLogin = async () => {
+
     if (loginInFlightRef.current || loading || biometricLoading) {
       return;
     }
 
-    if (!username || !password) {
-      Alert.alert('Please enter Username and Password');
-      return;
-    }
+
+     if (versionChecking) {
+    Alert.alert(
+      'Please Wait',
+      'Checking application version...',
+    );
+    return;
+  }
+
+  if (!versionChecked || !versionAllowed) {
+    Alert.alert(
+      'Login Blocked',
+      'Please verify the application version before login.',
+    );
+    return;
+  }
+
+  if (!username || !password) {
+    Alert.alert('Please enter Username and Password');
+    return;
+  }
+
 
     loginInFlightRef.current = true;
     setLoading(true);
@@ -232,6 +270,78 @@ useEffect(() => {
       setShowServerModal(true);
     }
   };
+
+
+  const verifyAppVersion = useCallback(async (): Promise<void> => {
+  try {
+    setVersionChecking(true);
+    setVersionChecked(false);
+    setVersionAllowed(false);
+
+    const response: AppVersionResponse =
+      await checkAppVersion();
+
+    setVersionData(response);
+
+    // Application disabled by server
+    if (!response.appActive) {
+      Alert.alert(
+        'Application Disabled',
+        'Perfex360 is currently unavailable.',
+        [],
+        { cancelable: false },
+      );
+
+      return;
+    }
+
+    // Mandatory update
+    if (response.forceUpdate) {
+      // showAppUpdateDialog(response);
+       setShowUpdateModal(true);
+      return;
+    }
+
+    // Optional update popup
+    if (response.updateAvailable) {
+      // showAppUpdateDialog(response);
+       setShowUpdateModal(true);
+    }
+
+    // Allow login if app is active and update is not mandatory
+    setVersionAllowed(true);
+
+  } catch (error: any) {
+    Alert.alert(
+      'Server Unavailable',
+      error.response?.data?.message ||
+        'Unable to verify application version.',
+      [
+         {
+      text: '× Close',
+      style: 'cancel',
+    },
+        {
+          text: 'Retry',
+          onPress: () => {
+            void verifyAppVersion();
+          },
+        },
+      ],
+      { cancelable: true },
+    );
+
+  } finally {
+    setVersionChecking(false);
+    setVersionChecked(true);
+  }
+}, []);
+
+useEffect(() => {
+  closeAssist();
+  void verifyAppVersion();
+}, [closeAssist, verifyAppVersion]);
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
@@ -266,6 +376,18 @@ useEffect(() => {
 <ServerConfigModal
   visible={showServerModal}
   onClose={() => setShowServerModal(false)}
+/>
+<AppUpdateModal
+  visible={showUpdateModal}
+  version={versionData?.latestVersion || ''}
+  releaseNotes={versionData?.releaseNotes || ''}
+  mandatory={versionData?.forceUpdate || false}
+  onClose={() => setShowUpdateModal(false)}
+  onUpdate={() => {
+    if (versionData) {
+      void downloadAndInstall(versionData);
+    }
+  }}
 />
 
             <Text style={[
@@ -306,7 +428,7 @@ useEffect(() => {
   ]}
             />
 
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={styles.loginButton}
               onPress={onLogin}
               disabled={loading || biometricLoading}>
@@ -317,7 +439,48 @@ useEffect(() => {
                 <Text style={styles.loginText}>LOGIN</Text>
               )}
 
-            </TouchableOpacity>
+            </TouchableOpacity> */}
+            <TouchableOpacity
+  style={[
+    styles.loginButton,
+    {
+      opacity:
+        loading || versionChecking || !versionAllowed
+          ? 0.5
+          : 1,
+    },
+  ]}
+  disabled={
+    loading ||
+    versionChecking ||
+    !versionAllowed
+  }
+  onPress={onLogin}
+>
+  {loading || versionChecking ? (
+    <ActivityIndicator color="#fff" />
+  ) : (
+    <Text style={styles.loginText}>LOGIN</Text>
+  )}
+</TouchableOpacity>
+<Text
+  style={{
+    textAlign: 'center',
+    marginTop: 10,
+    fontSize: 12,
+    color: versionAllowed ? '#008000' : '#D32F2F',
+  }}
+>
+  {versionChecking
+    ? 'Checking application version...'
+    : versionAllowed
+      ? `Version ${versionData?.installedVersion} verified`
+      :<TouchableOpacity onPress={() => setShowUpdateModal(true)}>
+              <Text style={[styles.forgot,{color: versionAllowed ? '#008000' : '#D32F2F',}]}>
+               Application update required, Update?
+              </Text>
+            </TouchableOpacity> }
+</Text>
 
             {BIOMETRIC_FEATURE_ENABLED && showBiometricButton ? (
               <TouchableOpacity
