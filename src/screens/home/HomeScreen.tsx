@@ -102,6 +102,13 @@ const cards: CardItem[] = [
     colors: ['#6787d1ff', '#e7ebf3ff'],
     screen: 'KaizenApproval',
   },
+    {
+    title: 'OPL APPROVAL',
+    subtitle: 'View pending OPL approvals',
+    icon: 'menu-book',
+    colors: ['#16A085', '#A3E4D7'],
+    screen: 'OplApproval',
+  },
   // {
   //   title: 'QR CODE SCANNER',
   //   subtitle: 'Scan a QR code to fetch ID',

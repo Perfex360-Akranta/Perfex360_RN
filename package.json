@@ -21,7 +21,9 @@
     "@react-navigation/drawer": "^7.13.5",
     "@react-navigation/native": "^7.3.8",
     "@react-navigation/native-stack": "^7.17.10",
+    "@wuba/react-native-echarts": "^3.1.1",
     "axios": "^1.18.0",
+    "echarts": "^6.1.0",
     "react": "19.2.3",
     "react-native": "0.86.0",
     "react-native-element-dropdown": "^2.12.4",
@@ -30,13 +32,15 @@
     "react-native-linear-gradient": "^2.8.3",
     "react-native-nitro-image": "^0.15.2",
     "react-native-nitro-modules": "^0.37.0",
-    "react-native-reanimated": "^4.5.3",
+    "react-native-reanimated": "4.5.3",
     "react-native-safe-area-context": "^5.8.0",
     "react-native-screens": "^4.26.0",
+    "react-native-skia": "^2.15.2",
     "react-native-svg": "^15.15.5",
     "react-native-vision-camera": "^5.2.3",
     "react-native-vision-camera-barcode-scanner": "^5.2.3",
-    "react-native-worklets": "^0.11.3"
+    "react-native-worklets": "0.11.3",
+    "victory-native": "^43.0.1"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
@@ -60,5 +64,8 @@
   },
   "engines": {
     "node": ">= 22.11.0"
+  },
+  "overrides": {
+    "tslib": "^2.6.1"
   }
 }

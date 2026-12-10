@@ -33,6 +33,7 @@ import GeneralMaintenanceBooking from '../screens/GeneralMaintenance/generalmain
 import GeneralMaintenanceCompletion from '../screens/GeneralMaintenance/generalmaintenancecompletion';
 import CltiSchedule from '../screens/CLTI/cltiSchedule';
 import ActionPlanCompletion from '../screens/ActionPlan/ActionPlanCompletion';
+import OplApproval from '../screens/Opl/OplApproval';
 
 export type RootStackParamList = {
   Login: undefined;
@@ -63,6 +64,7 @@ export type RootStackParamList = {
   ActionPlanComp: undefined;
 
   WorkOrderList: undefined;
+  OplApproval: undefined;
 
 
   ColumnFilter: {
@@ -321,6 +323,9 @@ export default function AppNavigator() {
         component={ActionPlanCompletion}
         options={{ title: 'Action Plan Completion' }}
       />
+      <Stack.Screen 
+       name="OplApproval"
+       component={OplApproval} options={{ title: 'OPL Approval' }} />
 
     </Stack.Navigator>
 
