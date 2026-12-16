@@ -22,6 +22,7 @@ import { useGrid } from '../../context/GridProvider';
 import { GridEditProps } from '../../types/GridFilters';
 import { ClitCalendarSavePayload } from '../../types/CLTIschedule';
 import { saveClitSchedule, ensureClitCalendar } from '../../services/api/CLTIschedule';
+import { useAppTheme } from '../../theme/ThemeContext';
 
 type RouteParams = {
     equipmentNo?: string;
@@ -37,6 +38,12 @@ const HOW_ICON_MAP: Array<{ match: string[]; icon: string }> = [
     { match: ['nose', 'smell'], icon: 'air' },
     { match: ['oral', 'mouth', 'tongue', 'taste'], icon: 'record-voice-over' },
     { match: ['hand', 'touch'], icon: 'pan-tool' },
+
+     // Maintenance activities
+  { match: ['clean', 'cleaning'], icon: 'cleaning-services' },
+  { match: ['tight', 'tighten', 'tightening'], icon: 'build' },
+  { match: ['lube', 'lubricate', 'lubrication', 'oil'], icon: 'opacity' },
+  { match: ['inspect', 'inspection', 'check'], icon: 'search' },
 ];
 
 const firstValue = (row: any, keys: string[]) => {
@@ -136,6 +143,8 @@ const CltiSchedule: React.FC = () => {
     const route = useRoute<RouteProp<{ params: RouteParams }, 'params'>>();
     const { currentUser } = useGrid();
     const cardsRef = useRef<any>(null);
+
+    const { colors } = useAppTheme();
 
     const [equipmentNo, setEquipmentNo] = useState(route.params?.equipmentNo);
     const [machineid, setMachineid] = useState<string | null>(null);
@@ -350,7 +359,7 @@ const CltiSchedule: React.FC = () => {
     };
 
     return (
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
             <EquipmentHeaderNew
                 equipmentNo={equipmentNo}
                 onScanPress={openScanner}
@@ -359,19 +368,19 @@ const CltiSchedule: React.FC = () => {
             />
 
             {!equipmentNo || !machineid ? (
-                <View style={styles.emptyState}>
-                    <MaterialIcons name="qr-code-scanner" size={48} color="#0D5DB8" />
-                    <Text style={styles.emptyTitle}>No equipment scanned</Text>
-                    <Text style={styles.emptyText}>
+                <View style={[styles.emptyState, { backgroundColor: colors.surface }]}>
+                    <MaterialIcons name="qr-code-scanner" size={48} color={colors.primary} />
+                    <Text style={[styles.emptyTitle, { color: colors.text }]}>No equipment scanned</Text>
+                    <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                         Tap the scanner icon to scan a machine's QR code, then select Shift and tap View.
                     </Text>
-                    <TouchableOpacity style={styles.scanCta} onPress={openScanner}>
+                    <TouchableOpacity style={[styles.scanCta, { backgroundColor: colors.primary }]} onPress={openScanner}>
                         <Text style={styles.scanCtaText}>Scan QR</Text>
                     </TouchableOpacity>
                 </View>
             ) : (
                 <>
-                    <View style={styles.shiftBar}>
+                    <View  style={[styles.shiftBar,{ backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
                         <View style={styles.shiftDropdown}>
                             <AppDropdown
                                 key={`shift-${factoryId ?? 'no-factory'}`}
@@ -387,7 +396,7 @@ const CltiSchedule: React.FC = () => {
                             />
                         </View>
                         <TouchableOpacity
-                            style={[styles.viewBtn, viewLoading && styles.disabledBtn]}
+                            style={[styles.viewBtn,{ backgroundColor: colors.primary },viewLoading && styles.disabledBtn]}
                             onPress={handleView}
                             disabled={viewLoading}
                         >
@@ -396,9 +405,9 @@ const CltiSchedule: React.FC = () => {
                     </View>
 
                     {appliedParams == null ? (
-                        <View style={styles.emptyState}>
-                            <Text style={styles.emptyTitle}>Select Shift</Text>
-                            <Text style={styles.emptyText}>
+                        <View style={[styles.emptyState, { backgroundColor: colors.surface }]}>
+                            <Text style={[styles.emptyTitle, { color: colors.text }]}>Select Shift</Text>
+                            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                                 Choose a shift and tap View to load CLIT standards.
                             </Text>
                         </View>
@@ -432,12 +441,12 @@ const CltiSchedule: React.FC = () => {
 
             <Modal visible={showEdit} transparent animationType="slide" onRequestClose={closeEdit}>
                 <View style={styles.overlay}>
-                    <View style={styles.container}>
-                        <TouchableOpacity style={styles.closeBtn} onPress={closeEdit}>
-                            <MaterialIcons name="close" size={24} color="white" />
+                    <View style={[styles.container, { backgroundColor: colors.surface }]}>
+                        <TouchableOpacity style={[styles.closeBtn, { backgroundColor: colors.primary }]} onPress={closeEdit}>
+                            <MaterialIcons name="close" size={24} color="#FFFFFF" />
                         </TouchableOpacity>
 
-                        <Text style={styles.title}>CLIT Schedule</Text>
+                        <Text style={[styles.title, { color: colors.text }]}>CLIT Schedule</Text>
 
                         <ScrollView keyboardShouldPersistTaps="handled">
                             <TouchableOpacity
@@ -445,16 +454,19 @@ const CltiSchedule: React.FC = () => {
                                 onPress={handleNotOkToggle}
                                 activeOpacity={0.7}
                             >
-                                <View style={[styles.checkbox, notOk && styles.checkboxChecked]}>
+                                <View style={[styles.checkbox, { borderColor: colors.primary,backgroundColor: colors.surface,},
+                                    notOk && { backgroundColor: colors.primary },]}>
                                     {notOk && <Text style={styles.checkmark}>✓</Text>}
                                 </View>
-                                <Text style={styles.checkboxLabel}>Not OK</Text>
+                                <Text style={[styles.checkboxLabel, { color: colors.text }]}>Not OK</Text>
                             </TouchableOpacity>
 
                             <View style={styles.inputGroup}>
-                                <Text style={styles.fieldLabel}>Observation</Text>
+                                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Observation</Text>
                                 <AssistTextInput
-                                    style={[styles.textArea, !notOk && styles.textAreaDisabled]}
+                                    style={[styles.textArea,{
+                                        backgroundColor: notOk ? colors.inputBackground : colors.disabled,
+                                        borderColor: colors.border,color: colors.text,},]}
                                     value={observation}
                                     onChangeText={setObservation}
                                     multiline
@@ -464,7 +476,7 @@ const CltiSchedule: React.FC = () => {
                             </View>
 
                             <TouchableOpacity
-                                style={[styles.saveBtn, saving && styles.disabledBtn]}
+                                style={[styles.saveBtn,{ backgroundColor: colors.primary },saving && styles.disabledBtn,]}
                                 onPress={handleSave}
                                 disabled={saving}
                             >

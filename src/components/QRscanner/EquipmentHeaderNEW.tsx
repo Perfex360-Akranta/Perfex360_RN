@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import MaterialIcons from '@react-native-vector-icons/material-icons';
 import { getEquipmentByNoNEW } from '../../services/api/WorkOrderApi';
 import { EquipmentFnlnDetails } from '../../types/workorder';
+import { useAppTheme } from '../../theme/ThemeContext';
 
 export interface EquipmentHeaderNewProps {
     equipmentNo?: string | null;
@@ -18,6 +19,7 @@ const EquipmentHeaderNew: React.FC<EquipmentHeaderNewProps> = ({
     onEquipmentLoaded,
 }) => {
     const [equipmentName, setEquipmentName] = useState<string | null>(null);
+   const { colors } = useAppTheme();
 
     useEffect(() => {
         if (!equipmentNo) {
@@ -39,17 +41,17 @@ const EquipmentHeaderNew: React.FC<EquipmentHeaderNewProps> = ({
     }, [equipmentNo]);
 
     return (
-        <View style={styles.header}>
+        <View style={[styles.header,{backgroundColor: colors.surface,borderBottomColor: colors.border,},]}>
             <View style={styles.headerTextWrap}>
-                <Text style={styles.headerLabel}>{title}</Text>
-                <Text style={styles.headerValue} numberOfLines={1}>
+                <Text style={[styles.headerLabel, { color: colors.textSecondary }]}>{title}</Text>
+                <Text style={[styles.headerValue, { color: colors.text }]} numberOfLines={1}>
                     {equipmentNo ?? 'No equipment selected'}
                     {equipmentName ? ` - ${equipmentName}` : ''}
                 </Text>
             </View>
 
-            <TouchableOpacity style={styles.scanButton} onPress={onScanPress}>
-                <MaterialIcons name="qr-code-scanner" size={22} color="#FFFFFF" />
+            <TouchableOpacity  style={[styles.scanButton, { backgroundColor: colors.primary }]} onPress={onScanPress}>
+                <MaterialIcons name="qr-code-scanner" size={22} color={colors.surface} />
             </TouchableOpacity>
         </View>
     );
