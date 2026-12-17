@@ -45,6 +45,8 @@ const Cards = forwardRef(({
   onEdit,
   editCondition,
   formatField,
+  renderCardActions,
+  renderListHeader,
 }: DynamicGridProps, ref) => {
 
 
@@ -420,6 +422,7 @@ const {colors} = useAppTheme();
             </TouchableOpacity>
           )}
         </View>
+       
       </View>
     );
   };
@@ -557,6 +560,8 @@ const {colors} = useAppTheme();
           </TouchableOpacity>
         )}
       </View>
+
+       {renderCardActions?.(item, index)}
     </View>
   );
 };
@@ -584,6 +589,7 @@ const {colors} = useAppTheme();
         styles.listContainer,
         {backgroundColor: colors.background},
       ]}
+      ListHeaderComponent={ renderListHeader ? <>{renderListHeader(data)}</>: undefined }
       initialNumToRender={10}
       maxToRenderPerBatch={10}
       windowSize={5}

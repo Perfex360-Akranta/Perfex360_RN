@@ -1,5 +1,5 @@
 import AssistTextInput from '../../components/forms/AssistTextInput';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     View,
     Text,
@@ -23,6 +23,8 @@ import { GridEditProps } from '../../types/GridFilters';
 import { ClitCalendarSavePayload } from '../../types/CLTIschedule';
 import { saveClitSchedule, ensureClitCalendar } from '../../services/api/CLTIschedule';
 import { useAppTheme } from '../../theme/ThemeContext';
+import DatePicker from '../../components/forms/DatePicker';
+import { getCurrentShift } from '../../services/api/authApi';
 
 type RouteParams = {
     equipmentNo?: string;
@@ -144,6 +146,13 @@ const CltiSchedule: React.FC = () => {
     const { currentUser } = useGrid();
     const cardsRef = useRef<any>(null);
 
+    type ActivityStatus = 'OK' | 'Not OK';
+
+    const [selectedActivities, setSelectedActivities] = useState<Set<string>>(new Set());
+    const [activityStatus, setActivityStatus] = useState<Record<string, ActivityStatus| ''>>({});
+    const [bulkObservation, setBulkObservation] = useState('');
+    const [bulkSaving, setBulkSaving] = useState(false);
+
     const { colors } = useAppTheme();
 
     const [equipmentNo, setEquipmentNo] = useState(route.params?.equipmentNo);
@@ -162,6 +171,244 @@ const CltiSchedule: React.FC = () => {
     const [shift, setShift] = useState('');
     const [notOk, setNotOk] = useState(false);
     const [observation, setObservation] = useState('');
+
+    useEffect(() => {
+        handleView();
+      }, [shift]);
+    const loadShift = async () => {
+        try {
+          const result = await getCurrentShift();
+          setShift(result);
+        } catch (error) {
+          console.log(error);
+        }
+      };
+
+    // const changeActivityStatus = (
+    // id: string,
+    // status: ActivityStatus,
+    // ) => {
+    //    setActivityStatus(prev => ({
+    //        ...prev,
+    //        [id]: status,
+    //     }));
+    // };
+
+    const changeActivityStatus = (
+    id: string,
+    status: ActivityStatus,
+) => {
+    const newStatus =
+        activityStatus[id] === status ? '' : status;
+
+    setActivityStatus(prev => ({
+        ...prev,
+        [id]: newStatus,
+    }));
+
+    setSelectedActivities(prev => {
+        const updated = new Set(prev);
+
+        if (newStatus) {
+            updated.add(id);
+        } else {
+            updated.delete(id);
+        }
+
+        return updated;
+    });
+};
+
+    const toggleActivitySelection = (id: string) => {
+    setSelectedActivities(prev => {
+        const updated = new Set(prev);
+
+        if (updated.has(id)) {
+            updated.delete(id);
+        } else {
+            updated.add(id);
+        }
+
+        return updated;
+    });
+    };
+
+
+//     const toggleSelectAll = (rows: any[]) => {
+//     const ids = rows
+//         .map(row => recordId(row))
+//         .filter(Boolean);
+
+//     const allSelected =
+//         ids.length > 0 &&
+//         ids.every(id => selectedActivities.has(id));
+
+//     setSelectedActivities(prev => {
+//         const updated = new Set(prev);
+
+//         if (allSelected) {
+//             ids.forEach(id => updated.delete(id));
+//         } else {
+//             ids.forEach(id => updated.add(id));
+//         }
+
+//         return updated;
+//     });
+// };
+
+const toggleSelectAll = (rows: any[]) => {
+    const ids = rows
+        .map(row => recordId(row))
+        .filter(Boolean);
+
+    const allOK =
+        ids.length > 0 &&
+        ids.every(id => activityStatus[id] === 'OK');
+
+    if (allOK) {
+        // Uncheck all OK
+        setActivityStatus(prev => {
+            const updated = { ...prev };
+
+            ids.forEach(id => {
+                updated[id] = '';
+            });
+
+            return updated;
+        });
+
+        setSelectedActivities(prev => {
+            const updated = new Set(prev);
+            ids.forEach(id => updated.delete(id));
+            return updated;
+        });
+    } else {
+        // Select all as OK
+        setActivityStatus(prev => {
+            const updated = { ...prev };
+
+            ids.forEach(id => {
+                updated[id] = 'OK';
+            });
+
+            return updated;
+        });
+
+        setSelectedActivities(prev => {
+            const updated = new Set(prev);
+            ids.forEach(id => updated.add(id));
+            return updated;
+        });
+    }
+};
+
+
+const handleSubmitActivities = async (ids: string[]) => {
+    if (ids.length === 0) {
+        Alert.alert('Selection Required', 'Select at least one activity.');
+        return;
+    }
+
+    if (!machineid || !cellId || !shift) {
+        Alert.alert('Missing Details', 'Equipment, Cell and Shift are required.');
+        return;
+    }
+
+    if (!currentUser?.employeeId) {
+        Alert.alert('Missing Employee', 'Created By is required.');
+        return;
+    }
+
+    // const notOkIds = ids.filter(
+    //     id => (activityStatus[id] ?? 'OK') === 'Not OK'
+    // );
+
+    const notOkIds = ids.filter(
+    id => activityStatus[id] === 'Not OK'
+);
+
+    if (notOkIds.length > 0 && !bulkObservation.trim()) {
+        Alert.alert(
+            'Observation Required',
+            'Enter observation for Not OK activities.'
+        );
+        return;
+    }
+
+    // Group activities by status
+    const groups: Record<ActivityStatus, string[]> = {
+        'OK': [],
+        'Not OK': [],
+    };
+
+    ids.forEach(id => {
+        // const status = activityStatus[id] ?? 'OK';
+        const status = activityStatus[id] || 'OK';
+        groups[status].push(id);
+    });
+
+    try {
+        setBulkSaving(true);
+
+        // Submit each status group separately
+        for (const status of ['OK', 'Not OK'] as ActivityStatus[]) {
+            const activities = groups[status];
+
+            if (activities.length === 0) {
+                continue;
+            }
+
+            const payload: ClitCalendarSavePayload = {
+                activity: activities,
+                cellId,
+                machineId: machineid,
+                shiftId: shift,
+                status,
+                observation: status === 'Not OK'
+                    ? bulkObservation.trim()
+                    : '',
+                createdBy: currentUser.employeeId,
+            };
+
+            const response = await saveClitSchedule(payload);
+
+            const result = String(
+                response?.stnd?.result || ''
+            ).toLowerCase();
+
+            if (
+                result === 'error' ||
+                result === 'no records updated'
+            ) {
+                throw new Error(
+                    response?.stnd?.message || 'Unable to save activities.'
+                );
+            }
+        }
+
+        Alert.alert('Success', 'CLIT activities submitted successfully.');
+
+        setSelectedActivities(new Set());
+        setActivityStatus({});
+        setBulkObservation('');
+
+        cardsRef.current?.reload();
+
+    } catch (error: any) {
+        console.error('CLIT bulk save error:', error);
+
+        Alert.alert(
+            'Save Failed',
+            error?.response?.data?.stnd?.message ||
+            error?.message ||
+            'Unable to submit activities.'
+        );
+    } finally {
+        setBulkSaving(false);
+    }
+};
+
+
 
     const scannerNavigation = useMemo(
         () => ({
@@ -246,6 +493,7 @@ const CltiSchedule: React.FC = () => {
         setCellId(details?.cellKeyid ?? null);
         setShift('');
         setAppliedParams(null);
+        loadShift();
     };
 
     const handleEdit = (record: GridEditProps) => {
@@ -358,6 +606,481 @@ const CltiSchedule: React.FC = () => {
         }
     };
 
+//     const renderActivityActions = (item: any, index: number) => {
+//     const id = recordId(item);
+
+//     if (!id) return null;
+
+//     const status = activityStatus[id] ?? 'OK';
+//     const isSelected = selectedActivities.has(id);
+
+//     return (
+//         <View style={styles.activityActions}>
+
+//             {/* Selection checkbox */}
+//             <TouchableOpacity
+//                 style={styles.selectionRow}
+//                 onPress={() => toggleActivitySelection(id)}
+//             >
+//                 <MaterialIcons
+//                     name={isSelected
+//                         ? 'check-box'
+//                         : 'check-box-outline-blank'}
+//                     size={23}
+//                     color={colors.primary}
+//                 />
+
+//                 <Text style={{ color: colors.text }}>
+//                     Select
+//                 </Text>
+//             </TouchableOpacity>
+
+//             {/* OK */}
+//             <TouchableOpacity
+//                 style={[
+//                     styles.statusButton,
+//                     status === 'OK' && styles.okSelected,
+//                 ]}
+//                 onPress={() => changeActivityStatus(id, 'OK')}
+//             >
+//                 <MaterialIcons
+//                     name="check-circle"
+//                     size={17}
+//                     color={status === 'OK' ? '#FFFFFF' : '#2E7D32'}
+//                 />
+//                 <Text style={[
+//                     styles.statusText,
+//                     status === 'OK' && styles.selectedStatusText,
+//                 ]}>
+//                     OK
+//                 </Text>
+//             </TouchableOpacity>
+
+//             {/* Not OK */}
+//             <TouchableOpacity
+//                 style={[
+//                     styles.statusButton,
+//                     status === 'Not OK' && styles.notOkSelected,
+//                 ]}
+//                 onPress={() => changeActivityStatus(id, 'Not OK')}
+//             >
+//                 <MaterialIcons
+//                     name="cancel"
+//                     size={17}
+//                     color={status === 'Not OK' ? '#FFFFFF' : '#D32F2F'}
+//                 />
+//                 <Text style={[
+//                     styles.statusText,
+//                     status === 'Not OK' && styles.selectedStatusText,
+//                 ]}>
+//                     Not OK
+//                 </Text>
+//             </TouchableOpacity>
+
+//             {/* Single Submit */}
+//             <TouchableOpacity
+//                 style={[
+//                     styles.singleSubmit,
+//                     { backgroundColor: colors.primary },
+//                 ]}
+//                 disabled={bulkSaving}
+//                 onPress={() => handleSubmitActivities([id])}
+//             >
+//                 <Text style={styles.submitText}>Submit</Text>
+//             </TouchableOpacity>
+
+//         </View>
+//     );
+// };
+
+
+const renderActivityActions = (item: any, index: number) => {
+    const id = recordId(item);
+
+    if (!id) return null;
+
+    const status = activityStatus[id] || '';
+
+    return (
+        <View style={styles.activityActions}>
+
+            {/* OK Checkbox */}
+            <TouchableOpacity
+                style={styles.statusOption}
+                onPress={() => changeActivityStatus(id, 'OK')}
+            >
+                <MaterialIcons
+                    name={
+                        status === 'OK'
+                            ? 'check-box'
+                            : 'check-box-outline-blank'
+                    }
+                    size={24}
+                    color="#2E7D32"
+                />
+                <Text style={[styles.statusText, { color: colors.text }]}>
+                    OK
+                </Text>
+            </TouchableOpacity>
+
+            {/* NOT OK Checkbox */}
+            <TouchableOpacity
+                style={styles.statusOption}
+                onPress={() => changeActivityStatus(id, 'Not OK')}
+            >
+                <MaterialIcons
+                    name={
+                        status === 'Not OK'
+                            ? 'check-box'
+                            : 'check-box-outline-blank'
+                    }
+                    size={24}
+                    color="#D32F2F"
+                />
+                <Text style={[styles.statusText, { color: colors.text }]}>
+                    NOT OK
+                </Text>
+            </TouchableOpacity>
+
+        </View>
+    );
+};
+
+
+// const handleStatusChange = (item: any, status: 'OK' | 'NOT OK') => {
+//     setData((prev: any[]) =>
+//         prev.map(row =>
+//             row.id === item.id
+//                 ? {
+//                     ...row,
+//                     status: row.status === status ? '' : status
+//                 }
+//                 : row
+//         )
+//     );
+// };
+
+// const renderGridHeader = (rows: any[]) => {
+//     const ids = rows.map(recordId).filter(Boolean);
+
+//     const allSelected =
+//         ids.length > 0 &&
+//         ids.every(id => selectedActivities.has(id));
+
+//     return (
+//         <View style={[
+//             styles.bulkContainer,
+//             {
+//                 backgroundColor: colors.surface,
+//                 borderColor: colors.border,
+//             },
+//         ]}>
+
+//             <TouchableOpacity
+//                 style={styles.selectionRow}
+//                 onPress={() => toggleSelectAll(rows)}
+//             >
+//                 <MaterialIcons
+//                     name={allSelected
+//                         ? 'check-box'
+//                         : 'check-box-outline-blank'}
+//                     size={24}
+//                     color={colors.primary}
+//                 />
+
+//                 <Text style={[
+//                     styles.bulkTitle,
+//                     { color: colors.text },
+//                 ]}>
+//                     Select All
+//                 </Text>
+//             </TouchableOpacity>
+
+//             <Text style={{ color: colors.textSecondary }}>
+//                 Selected: {selectedActivities.size}
+//             </Text>
+
+//             {Array.from(selectedActivities).some(
+//                 id => (activityStatus[id] ?? 'OK') === 'Not OK'
+//             ) && (
+//                 <View style={{ marginTop: 10 }}>
+//                     <Text style={[
+//                         styles.fieldLabel,
+//                         { color: colors.textSecondary },
+//                     ]}>
+//                         Common Observation
+//                     </Text>
+
+//                     <AssistTextInput
+//                         value={bulkObservation}
+//                         onChangeText={setBulkObservation}
+//                         placeholder="Enter observation for Not OK activities"
+//                         multiline
+//                         numberOfLines={3}
+//                         style={[
+//                             styles.textArea,
+//                             {
+//                                 backgroundColor: colors.inputBackground,
+//                                 borderColor: colors.border,
+//                                 color: colors.text,
+//                             },
+//                         ]}
+//                     />
+//                 </View>
+//             )}
+
+//             <TouchableOpacity
+//                 style={[
+//                     styles.bulkSubmit,
+//                     { backgroundColor: colors.primary },
+//                     (bulkSaving || selectedActivities.size === 0) &&
+//                         styles.disabledBtn,
+//                 ]}
+//                 disabled={bulkSaving || selectedActivities.size === 0}
+//                 onPress={() =>
+//                     handleSubmitActivities(
+//                         Array.from(selectedActivities)
+//                     )
+//                 }
+//             >
+//                 <MaterialIcons
+//                     name="save"
+//                     size={19}
+//                     color="#FFFFFF"
+//                 />
+
+//                 <Text style={styles.submitText}>
+//                     {bulkSaving ? 'Submitting...' : 'Submit Selected'}
+//                 </Text>
+//             </TouchableOpacity>
+
+//         </View>
+//     );
+// };
+
+// const renderGridHeader = (rows: any[]) => {
+//     const ids = rows.map(recordId).filter(Boolean);
+
+//     const allOK =
+//         ids.length > 0 &&
+//         ids.every(id => activityStatus[id] === 'OK');
+
+//     const hasNotOK = ids.some(
+//         id => activityStatus[id] === 'Not OK'
+//     );
+
+//     return (
+//         <View
+//             style={[
+//                 styles.bulkContainer,
+//                 {
+//                     backgroundColor: colors.surface,
+//                     borderColor: colors.border,
+//                 },
+//             ]}
+//         >
+//             {/* Select All as OK */}
+//             <TouchableOpacity
+//                 style={styles.selectionRow}
+//                 onPress={() => toggleSelectAll(rows)}
+//             >
+//                 <MaterialIcons
+//                     name={
+//                         allOK
+//                             ? 'check-box'
+//                             : 'check-box-outline-blank'
+//                     }
+//                     size={24}
+//                     color="#2E7D32"
+//                 />
+
+//                 <Text style={[
+//                     styles.bulkTitle,
+//                     { color: colors.text },
+//                 ]}>
+//                     Select All (OK)
+//                 </Text>
+//             </TouchableOpacity>
+
+//             <Text style={{ color: colors.textSecondary }}>
+//                 Selected: {selectedActivities.size}
+//             </Text>
+
+//             {/* Observation for NOT OK */}
+//             {hasNotOK && (
+//                 <View style={{ marginTop: 10 }}>
+//                     <Text style={[
+//                         styles.fieldLabel,
+//                         { color: colors.textSecondary },
+//                     ]}>
+//                         Common Observation
+//                     </Text>
+
+//                     <AssistTextInput
+//                         value={bulkObservation}
+//                         onChangeText={setBulkObservation}
+//                         placeholder="Enter observation for Not OK activities"
+//                         multiline
+//                         numberOfLines={3}
+//                         style={[
+//                             styles.textArea,
+//                             {
+//                                 backgroundColor: colors.inputBackground,
+//                                 borderColor: colors.border,
+//                                 color: colors.text,
+//                             },
+//                         ]}
+//                     />
+//                 </View>
+//             )}
+
+//             {/* Submit */}
+//             <TouchableOpacity
+//                 style={[
+//                     styles.bulkSubmit,
+//                     { backgroundColor: colors.primary },
+//                     (bulkSaving || selectedActivities.size === 0) &&
+//                         styles.disabledBtn,
+//                 ]}
+//                 disabled={
+//                     bulkSaving || selectedActivities.size === 0
+//                 }
+//                 onPress={() =>
+//                     handleSubmitActivities(
+//                         Array.from(selectedActivities)
+//                     )
+//                 }
+//             >
+//                 <MaterialIcons
+//                     name="save"
+//                     size={19}
+//                     color="#FFFFFF"
+//                 />
+
+//                 <Text style={styles.submitText}>
+//                     {bulkSaving ? 'Submitting...' : 'Submit Selected'}
+//                 </Text>
+//             </TouchableOpacity>
+//         </View>
+//     );
+// };
+
+const renderGridHeader = (rows: any[]) => {
+    const ids = rows.map(recordId).filter(Boolean);
+
+    const allOK =
+        ids.length > 0 &&
+        ids.every(id => activityStatus[id] === 'OK');
+
+    const hasNotOK = ids.some(
+        id => activityStatus[id] === 'Not OK'
+    );
+
+    return (
+        <View
+            style={[
+                styles.bulkContainer,
+                {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                },
+            ]}
+        >
+            {/* HEADER - SINGLE LINE */}
+            <View style={styles.bulkHeaderRow}>
+
+                {/* Select All */}
+                <TouchableOpacity
+                    style={styles.selectionRow}
+                    onPress={() => toggleSelectAll(rows)}
+                >
+                    <MaterialIcons
+                        name={
+                            allOK
+                                ? 'check-box'
+                                : 'check-box-outline-blank'
+                        }
+                        size={22}
+                        color="#2E7D32"
+                    />
+
+                    <Text style={[
+                        styles.bulkTitle,
+                        { color: colors.text },
+                    ]}>
+                        Select All
+                    </Text>
+                </TouchableOpacity>
+
+                {/* Selected Count */}
+                <Text style={[
+                    styles.selectedCount,
+                    { color: colors.textSecondary },
+                ]}>
+                    {selectedActivities.size}/{ids.length}
+                </Text>
+
+                {/* Submit */}
+                <TouchableOpacity
+                    style={[
+                        styles.bulkSubmit,
+                        { backgroundColor: colors.primary },
+                        (bulkSaving || selectedActivities.size === 0) &&
+                            styles.disabledBtn,
+                    ]}
+                    disabled={
+                        bulkSaving || selectedActivities.size === 0
+                    }
+                    onPress={() =>
+                        handleSubmitActivities(
+                            Array.from(selectedActivities)
+                        )
+                    }
+                >
+                    <MaterialIcons
+                        name="save"
+                        size={17}
+                        color="#FFFFFF"
+                    />
+
+                    <Text style={styles.submitText}>
+                        {bulkSaving ? 'Saving...' : 'Submit'}
+                    </Text>
+                </TouchableOpacity>
+
+            </View>
+
+            {/* OBSERVATION - BELOW HEADER */}
+            {hasNotOK && (
+                <View style={styles.bulkObservationContainer}>
+                    <Text style={[
+                        styles.fieldLabel,
+                        { color: colors.textSecondary },
+                    ]}>
+                        Observation *
+                    </Text>
+
+                    <AssistTextInput
+                        value={bulkObservation}
+                        onChangeText={setBulkObservation}
+                        placeholder="Enter observation for Not OK activities"
+                        multiline
+                        numberOfLines={3}
+                        style={[
+                            styles.textArea,
+                            {
+                                backgroundColor: colors.inputBackground,
+                                borderColor: colors.border,
+                                color: colors.text,
+                            },
+                        ]}
+                    />
+                </View>
+            )}
+
+        </View>
+    );
+};
     return (
         <View style={{ flex: 1, backgroundColor: colors.background }}>
             <EquipmentHeaderNew
@@ -395,13 +1118,19 @@ const CltiSchedule: React.FC = () => {
                                 }}
                             />
                         </View>
-                        <TouchableOpacity
+                        <DatePicker
+                         label="Date"
+                         disable={true}
+                         value={new Date()}
+       
+                        />
+                        {/* <TouchableOpacity
                             style={[styles.viewBtn,{ backgroundColor: colors.primary },viewLoading && styles.disabledBtn]}
                             onPress={handleView}
                             disabled={viewLoading}
                         >
                             <Text style={styles.viewBtnText}>{viewLoading ? 'Loading...' : 'View'}</Text>
-                        </TouchableOpacity>
+                        </TouchableOpacity> */}
                     </View>
 
                     {appliedParams == null ? (
@@ -415,11 +1144,13 @@ const CltiSchedule: React.FC = () => {
                         <Cards
                             key={`${machineid}-${appliedParams.SHIFT}`}
                             procedureName="jhn_fn_getschedulearray_new_rn_sb"
-                            isEdit={true}
+                            isEdit={false}
                             onEdit={handleEdit}
                             ref={cardsRef}
                             conditionParams={appliedParams}
                             formatField={formatCardField}
+                            renderCardActions={renderActivityActions}
+                            renderListHeader={renderGridHeader}
                         />
                     )}
                 </>
@@ -611,6 +1342,124 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
+
+    activityActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 0.5,
+    borderTopColor: '#CCCCCC',
+},
+
+selectionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+},
+
+statusButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#BDBDBD',
+},
+
+okSelected: {
+    backgroundColor: '#2E7D32',
+    borderColor: '#2E7D32',
+},
+
+notOkSelected: {
+    backgroundColor: '#D32F2F',
+    borderColor: '#D32F2F',
+},
+
+statusText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#333333',
+},
+
+selectedStatusText: {
+    color: '#FFFFFF',
+},
+
+singleSubmit: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 6,
+},
+
+bulkContainer: {
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 12,
+},
+
+bulkTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+},
+
+// bulkSubmit: {
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     justifyContent: 'center',
+//     gap: 8,
+//     padding: 12,
+//     borderRadius: 8,
+//     marginTop: 12,
+// },
+
+submitText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
+},
+
+statusOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+},
+
+bulkHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+},
+
+selectedCount: {
+    fontSize: 12,
+    fontWeight: '600',
+},
+
+bulkObservationContainer: {
+    marginTop: 12,
+    width: '100%',
+},
+
+bulkSubmit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 6,
+},
+
 });
 
 export default CltiSchedule;

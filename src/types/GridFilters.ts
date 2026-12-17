@@ -58,6 +58,10 @@ export interface GridFilterProps {
 
   listEmptyText?: string;
 
+  renderCardActions?: (item: ApiRow, index: number) => React.ReactNode;
+  
+  renderListHeader?: (rows: ApiRow[]) => React.ReactNode;
+
 };
 
 export interface GridEditProps {
