@@ -32,6 +32,7 @@ type RouteParams = {
 
 const STATUS_GREEN = '#C8E6C9';
 const STATUS_YELLOW = '#FFF59D';
+const STATUS_RED = '#F44336';
 const BLANK = '\u00A0';
 
 const HOW_ICON_MAP: Array<{ match: string[]; icon: string }> = [
@@ -124,6 +125,22 @@ const formatHowAction = (field: string, value: any) => {
 const formatCardField = (field: string, value: any, _item: any) => {
     if (field.toLowerCase() === 'howaction') {
         return formatHowAction(field, value);
+    }
+
+    if (field.toLowerCase() === 'status') {
+        const raw = String(value ?? '');
+        const sep = raw.indexOf('|');
+        const n = parseInt(sep >= 0 ? raw.slice(0, sep) : raw, 10);
+        const remarks = sep >= 0 ? raw.slice(sep + 1).trim() : '';
+        const text = remarks || BLANK;
+
+         if (raw.toLowerCase().includes('not ok')) {
+        return { text, backgroundColor: STATUS_RED };
+    }
+
+        if (n === 1) { return { text, backgroundColor: STATUS_GREEN }; }
+        if (n === -1) { return { text, backgroundColor: STATUS_YELLOW }; }
+        return { text };
     }
 
     if (/^m_\d+$/i.test(field)) {
@@ -434,11 +451,11 @@ const handleSubmitActivities = async (ids: string[]) => {
 
     const handleView = async () => {
         if (!machineid) {
-            Alert.alert('Equipment is required', 'Please scan an equipment QR code first.');
+            // Alert.alert('Equipment is required', 'Please scan an equipment QR code first.');
             return;
         }
         if (!shift) {
-            Alert.alert('Missing field', 'Select the Shift.');
+            // Alert.alert('Missing field', 'Select the Shift.');
             return;
         }
 
