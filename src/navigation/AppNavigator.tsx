@@ -10,6 +10,7 @@ import AbnormalityView from '../screens/abnormality/AbnormalityView';
 import ColumnFilterScreen from '../components/grid/ColumnFilterScreen';
 import AddColumnFilterScreen from '../components/grid/AddColumnFilterScreen';
 import LoginScreen from '../screens/login/LoginScreen';
+import LoginScreenNEW from '../screens/login/LoginScreenNEW';
 import AbnormalityCompletion from '../screens/abnormality/AbnormalityCompletion';
 import AbnormalityAllocation from '../screens/abnormality/AbnormalityAllocation';
 import LogoutButton from '../components/forms/LogoutButton';

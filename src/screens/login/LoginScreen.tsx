@@ -55,9 +55,11 @@ const [showServerModal, setShowServerModal] = useState(false);
     useState<BiometricMethod | null>(null);
   const [biometricLoading, setBiometricLoading] = useState(false);
   const loginInFlightRef = useRef(false);
-const { colors } = useAppTheme();
+const { colors,resolvedMode } = useAppTheme();
 const { setCurrentUser, setCurrentRole} = useGrid();
 const { closeAssist } = useFieldAssist();
+
+  const isDark = resolvedMode === "dark";
 
 
 const [versionChecking, setVersionChecking] = useState(true);
@@ -343,15 +345,15 @@ useEffect(() => {
 }, [closeAssist, verifyAppVersion]);
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <View style={[styles.container,{ backgroundColor: colors.background } ]}>
+      <StatusBar  barStyle={isDark ? 'light-content' : 'dark-content'}  backgroundColor={colors.background} />
 
-      <ImageBackground
+      {/* <ImageBackground
         source={require('../../assets/itc09.jpg')}
         resizeMode="cover"
-        style={styles.background} blurRadius={1} >
+        style={styles.background} blurRadius={1} > */}
 
-        <View style={styles.overlay}>
+        <View style={[styles.overlay,{ backgroundColor: colors.background }]}>
 
 <TouchableOpacity activeOpacity={1} onPress={onLogoPress}>
           <Image
@@ -360,11 +362,11 @@ useEffect(() => {
             
           />
 </TouchableOpacity>
-          <Text style={styles.heading}>
+          <Text style={[styles.heading, { color: colors.text }]}>
             Enable <Text style={{color:'#ff8c00'}}>Excellence</Text>
           </Text>
 
-          <Text style={styles.subHeading}>
+          <Text style={[styles.subHeading,{ color: colors.textSecondary }]}>
             Integrated. Intelligent. Impactful.
           </Text>
 
@@ -521,7 +523,7 @@ useEffect(() => {
         </View>
         
         <View style={styles.footerdeveloped}>
-  <Text style={styles.footerText}>Developed by</Text>
+  <Text style={[styles.footerText, { color: colors.text }]}>Developed by</Text>
 <View style={styles.developerContainer}>
   <Image
     source={require('../../assets/akranta-logo.png')}
@@ -530,7 +532,7 @@ useEffect(() => {
   </View>
 </View>
 
-      </ImageBackground>
+      {/* </ImageBackground> */}
 
     </View>
   );
@@ -544,13 +546,13 @@ const styles = StyleSheet.create({
     flex:1
   },
 
-  background:{
-    flex:1
-  },
+  // background:{
+  //   flex:1
+  // },
 
   overlay:{
     flex:1,
-    backgroundColor:'rgba(0,0,0,0.35)',
+    // backgroundColor:'rgba(0,0,0,0.35)',
     justifyContent:'center',
     alignItems:'center',
     padding:20
@@ -664,7 +666,7 @@ developerContainer: {
   alignItems: 'center',
   justifyContent: 'center',
   //marginVertical: 15,
-  backgroundColor: '#FFFFFF',
+ // backgroundColor: '#FFFFFF',
   borderRadius: 10,
   padding: 1,
   alignSelf: 'center',

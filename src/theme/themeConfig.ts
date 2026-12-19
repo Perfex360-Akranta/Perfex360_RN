@@ -12,20 +12,31 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 
 export const themeConfig = {
   light: {
-    background:'#F1F3F5', // Light grey '#FAF7F2',
-    surface: '#FFFFFF',
-    surfaceSecondary: '#F4F6F9',
-    surfaceElevated: '#FFFFFF',
+    // background:'#F1F3F5', // Light grey '#FAF7F2',
+    // surface: '#FFFFFF',
+    // surfaceSecondary: '#F4F6F9',
+    // surfaceElevated: '#FFFFFF',
+
+    background: '#F1F5F9',
+  surface: '#FFFFFF',
+  surfaceSecondary: '#EAF0F6',
+  surfaceElevated: '#FFFFFF',
 
     primary: '#07547D',
     primaryLight: '#E5F1F8',
     accent: '#1686B0',
 
-    text: '#2E3841',
-    textSecondary: '#6B7683',
-    textMuted: '#8C97A3',
-    icon: '#3B4652',
-    iconSecondary: '#8B98A5',
+    // text: '#2E3841',
+    // textSecondary: '#6B7683',
+    // textMuted: '#8C97A3',
+    // icon: '#3B4652',
+    // iconSecondary: '#8B98A5',
+
+    text: '#25364A',
+textSecondary: '#64748B',
+textMuted: '#94A3B8',
+icon: '#334155',
+iconSecondary: '#8493A3',
 
     border: '#E3E7EC',
     divider: '#E9EDF1',
@@ -74,20 +85,33 @@ export const themeConfig = {
   },
 
   dark: {
-    background: '#101820',
-    surface: '#1B2732',
-    surfaceSecondary: '#263541',
-    surfaceElevated: '#22313D',
+    // background: '#101820',
+    // surface: '#1B2732',
+    // surfaceSecondary: '#263541',
+    // surfaceElevated: '#22313D',
+
+    background: '#111C27',
+  surface: '#1B2936',
+  surfaceSecondary: '#253645',
+  surfaceElevated: '#22313F',
+
+
 
     primary: '#65B8E8',
     primaryLight: '#203B4D',
     accent: '#78C9F0',
 
-    text: '#F0F4F8',
-    textSecondary: '#AAB8C5',
-    textMuted: '#8FA0AE',
-    icon: '#D6E0E8',
-    iconSecondary: '#9DAFBD',
+    // text: '#F0F4F8',
+    // textSecondary: '#AAB8C5',
+    // textMuted: '#8FA0AE',
+    // icon: '#D6E0E8',
+    // iconSecondary: '#9DAFBD',
+
+    text: '#F1F5F9',
+textSecondary: '#B0BEC9',
+textMuted: '#8293A3',
+icon: '#DCE6EF',
+iconSecondary: '#A5B4C2',
 
     border: '#364653',
     divider: '#334451',

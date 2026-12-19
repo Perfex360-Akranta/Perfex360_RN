@@ -100,6 +100,7 @@ const FunctionalLocationFilter = forwardRef<any, FunctionalLocationViewProps>(
     const loadFunctionalLocation = async (
       originalId?: string,
       flid?: string,
+      onClear?:boolean,
       first?: boolean
     ) => {
       try {
@@ -123,6 +124,27 @@ const FunctionalLocationFilter = forwardRef<any, FunctionalLocationViewProps>(
           machineId: result.machineId ?? '',
           flid: result.flid ?? '',
         }));
+
+
+
+        if (originalId && !onClear) {
+          if (result.machineId) {
+            machineRef.current?.reload({ cellId: result.cellId,});
+          } 
+          if (result.cellId) {
+            cellRef.current?.reload({sectionid: result.sectionId,});
+          } 
+          if (result.sectionId) {
+            sectionRef.current?.reload({pbuId: result.pbuId,});
+          } 
+           if (result.pbuId) {
+            pbuRef.current?.reload({sbuId: result.sbuId,});
+          }
+          if (result.sbuId) {
+            sbuRef.current?.reload({locationId: result.locationId,});
+          }
+        }
+
         if (first) {
           if (result.machineId) {
             machine_onSelect(result.machineId);
@@ -136,6 +158,8 @@ const FunctionalLocationFilter = forwardRef<any, FunctionalLocationViewProps>(
             sbu_onSelect(result.sbuId);
           }
         }
+
+
 
       } catch (error) {
         console.log(error);
@@ -172,10 +196,14 @@ const FunctionalLocationFilter = forwardRef<any, FunctionalLocationViewProps>(
     };
 
     useEffect(() => {
-      if (flid) {
-        loadFunctionalLocation(undefined, flid, true);
+      if(visible){
+        if (flid) {
+          loadFunctionalLocation(undefined, flid,false, true);
+        }
+        loadFunctionalLocationDisable(undefined, currentRole.flid);
       }
-      loadFunctionalLocationDisable(undefined, currentRole.flid);
+      
+      
     }, [visible]);
 
     const updateField = (
@@ -289,7 +317,7 @@ const FunctionalLocationFilter = forwardRef<any, FunctionalLocationViewProps>(
         });
 
       } else {
-        loadFunctionalLocation(form.companyId, undefined);
+        loadFunctionalLocation(form.companyId, undefined,true);
         sbuRef.current?.reload({
           companyId: form.companyId,
         });
@@ -327,7 +355,7 @@ const FunctionalLocationFilter = forwardRef<any, FunctionalLocationViewProps>(
           sbuId: value,
         });
       } else {
-        loadFunctionalLocation(form.locationId, undefined);
+        loadFunctionalLocation(form.locationId, undefined,true);
         pbuRef.current?.reload({
           locationId: form.locationId,
           companyId: form.companyId,
@@ -360,7 +388,7 @@ const FunctionalLocationFilter = forwardRef<any, FunctionalLocationViewProps>(
           pbuId: value,
         });
       } else {
-        loadFunctionalLocation(form.sbuId, undefined);
+        loadFunctionalLocation(form.sbuId, undefined,true);
         sectionRef.current?.reload({
           sbuId: form.sbuId,
         });
@@ -386,7 +414,7 @@ const FunctionalLocationFilter = forwardRef<any, FunctionalLocationViewProps>(
           sectionid: value,
         });
       } else {
-        loadFunctionalLocation(form.pbuId, undefined);
+        loadFunctionalLocation(form.pbuId, undefined,true);
         cellRef.current?.reload({
           pbuId: form.pbuId,
         });
@@ -406,7 +434,7 @@ const FunctionalLocationFilter = forwardRef<any, FunctionalLocationViewProps>(
           cellId: value,
         });
       } else {
-        loadFunctionalLocation(form.sectionId, undefined);
+        loadFunctionalLocation(form.sectionId, undefined,true);
         machineRef.current?.reload({
           sectionid: form.sectionId,
         });

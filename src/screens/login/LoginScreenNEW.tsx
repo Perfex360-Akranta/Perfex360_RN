@@ -263,6 +263,7 @@ const LoginScreen = ({ navigation }: any) => {
   const { resolvedMode } = useAppTheme();
   const { setCurrentUser, setCurrentRole } = useGrid();
   const { closeAssist } = useFieldAssist();
+  const { colors } = useAppTheme();
 
   const [versionChecking, setVersionChecking] = useState(true);
   const [versionChecked, setVersionChecked] = useState(false);
