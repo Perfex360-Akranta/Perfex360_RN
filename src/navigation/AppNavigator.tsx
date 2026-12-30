@@ -34,7 +34,7 @@ import BreakdownAllocation from '../screens/Breakdown/BreakdownAllocation';
 import BreakdownCompletion from '../screens/Breakdown/BreakdownCompletion';
 import GeneralMaintenanceBooking from '../screens/GeneralMaintenance/generalmaintenancebooking';
 import GeneralMaintenanceCompletion from '../screens/GeneralMaintenance/generalmaintenancecompletion';
-import CltiSchedule from '../screens/CLTI/cltiSchedule';
+import CltiSchedule from '../screens/CLTI/cltiSchedule_New';
 import { useAppTheme } from '../theme/ThemeContext';
 import ActionPlanCompletion from '../screens/ActionPlan/ActionPlanCompletion';
 import OTGCaptureFormScreen from '../screens/suggestion/OtgCaptureScreen';

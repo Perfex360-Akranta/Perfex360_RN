@@ -62,6 +62,7 @@ export interface GridFilterProps {
   
   renderListHeader?: (rows: ApiRow[]) => React.ReactNode;
 
+  singleCardMode?: boolean;
 };
 
 export interface GridEditProps {

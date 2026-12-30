@@ -5,7 +5,17 @@ export interface ClitCalendarSavePayload {
     shiftId: string;
     status: string;
     observation: string;
-    //tagClass: string;
+    // tagClass: string;
+    createdBy: string;
+}
+export interface ClitCalendarSavePayloadNew {
+    activity: string[];
+    cellId: string;
+    machineId: string;
+    shiftId: string;
+    status: string;
+    observation: string;
+    tagClass: string;
     createdBy: string;
 }
 
